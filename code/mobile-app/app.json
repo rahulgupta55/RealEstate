@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Real Estate Mobile",
+    "slug": "real-estate-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "android": {
+      "package": "com.realestate.mobile"
+    },
+    "ios": {
+      "bundleIdentifier": "com.realestate.mobile"
+    }
+  }
+}

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Real Estate Platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <div class="hero-content">
+          <p class="kicker">Trusted Property Exchange</p>
+          <h1>Real Estate Platform</h1>
+          <p>
+            Explore verified opportunities, upload listings with confidence, and manage buyer-seller workflows in one place.
+          </p>
+        </div>
+        <div class="hero-metrics" aria-label="Platform highlights">
+          <div class="metric">
+            <span>Verified Insights</span>
+            <strong>AI + Manual Review</strong>
+          </div>
+          <div class="metric">
+            <span>Discovery Tools</span>
+            <strong>Saved Search Alerts</strong>
+          </div>
+          <div class="metric">
+            <span>Seller Confidence</span>
+            <strong>Compliance-Ready</strong>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section class="card spotlight-card">
+          <div class="section-head">
+            <h2>Account Access</h2>
+            <span class="chip">Secure Sign-in</span>
+          </div>
+        <div class="tabs">
+          <button id="tab-register" class="active">Register</button>
+          <button id="tab-login">Login</button>
+        </div>
+
+        <form id="register-form" class="grid-form">
+          <input name="fullName" placeholder="Full name" required />
+          <input name="email" type="email" placeholder="Email" required />
+          <input name="mobileNumber" placeholder="Mobile number" required />
+          <input name="password" type="password" placeholder="Password" required />
+          <input name="referralCode" placeholder="Referral code (optional)" />
+          <select name="role" required>
+            <option value="buyer">Buyer</option>
+            <option value="seller">Seller</option>
+          </select>
+          <label><input type="checkbox" name="acceptedTerms" required /> Accept terms</label>
+          <label><input type="checkbox" name="acceptedPrivacy" required /> Accept privacy policy</label>
+          <button type="submit">Create Account</button>
+        </form>
+
+        <form id="login-form" class="grid-form hidden">
+          <input name="identifier" placeholder="Email or mobile number" required />
+          <input name="password" type="password" placeholder="Password" required />
+          <input id="login-otp" name="otp" placeholder="Enter login OTP" class="hidden" />
+          <button id="login-submit-btn" type="submit">Send OTP</button>
+          <button id="forgot-password-btn" type="button">Forgot Password?</button>
+          <input id="forgot-otp" name="forgotOtp" placeholder="Enter forgot-password OTP" class="hidden" />
+          <input id="new-password" name="newPassword" type="password" placeholder="Enter new password" class="hidden" />
+          <button id="reset-password-btn" type="button" class="hidden">Reset Password</button>
+        </form>
+
+        <p id="auth-status"></p>
+      </section>
+
+      <section id="seller-section" class="card hidden">
+        <div class="section-head">
+          <h2>Seller Workspace</h2>
+          <span class="chip">List Faster</span>
+        </div>
+        <form id="listing-form" class="grid-form" enctype="multipart/form-data">
+          <input name="ownerName" placeholder="Property owner name" required />
+          <select name="propertyType" required>
+            <option value="residential">Residential</option>
+            <option value="commercial">Commercial</option>
+            <option value="agriculture">Agriculture</option>
+            <option value="other">Other</option>
+          </select>
+          <input id="custom-property-type" name="customPropertyType" class="hidden" placeholder="Write property type" />
+          <input name="areaOfProperty" type="number" step="any" placeholder="Area of property" required />
+          <select name="areaUnit" required>
+            <option value="sqft">Area unit: Sq Ft</option>
+            <option value="acre">Area unit: Acre</option>
+          </select>
+          <textarea id="description-input" name="description" placeholder="Description"></textarea>
+          <button id="start-voice-btn" type="button">Start Voice Transcription</button>
+          <button id="stop-voice-btn" type="button" class="hidden">Stop Transcription</button>
+          <input name="registrationNumber" placeholder="Property registration number" required />
+          <input name="addressLine" placeholder="Address" required />
+          <input name="locationText" placeholder="Location" required />
+          <input name="city" placeholder="City" required />
+          <input name="district" placeholder="District" required />
+          <input name="state" placeholder="State" required />
+          <input name="pincode" placeholder="Pincode" required />
+          <input name="price" type="number" step="any" placeholder="Price you want to sell" required />
+          <select name="priceUnit" required>
+            <option value="total">Price Unit: Total</option>
+            <option value="sqft">Price Unit: Per Sq Ft</option>
+            <option value="acre">Price Unit: Per Acre</option>
+          </select>
+          <label><input name="stampDutyPaid" type="checkbox" /> Stamp duty paid</label>
+          <input name="expectedAnnualAppreciation" type="number" step="any" value="6" placeholder="Expected annual appreciation (%)" />
+          <label>Images: <input name="images" type="file" multiple accept="image/*" required /></label>
+          <label>Location Upload: <input name="locationProof" type="file" accept="image/*,.pdf" /></label>
+          <input id="location-link-input" name="locationLink" placeholder="Paste Google Maps location link" />
+          <button id="share-location-btn" type="button">Share Location on WhatsApp</button>
+          <label>Legal docs: <input name="documents" type="file" multiple required /></label>
+          <small>Required doc keywords in file names: sale-deed, tax-receipt, owner-id</small>
+          <button type="submit">Upload Listing</button>
+        </form>
+        <div id="seller-listings"></div>
+        <h3>Review History</h3>
+        <div id="seller-review-history"></div>
+      </section>
+
+      <section id="buyer-section" class="card hidden">
+        <div class="section-head">
+          <h2>Buyer Workspace</h2>
+          <span class="chip">Smart Discovery</span>
+        </div>
+        <form id="search-form" class="grid-form">
+          <input name="minPrice" type="number" step="any" placeholder="Min price" />
+          <input name="maxPrice" type="number" step="any" placeholder="Max price" />
+          <input name="minSize" type="number" step="any" placeholder="Min size (sq ft)" />
+          <input name="maxSize" type="number" step="any" placeholder="Max size (sq ft)" />
+          <input name="minRoi" type="number" step="any" placeholder="Min projected ROI 5Y (%)" />
+          <select name="propertyType">
+            <option value="">All Sections</option>
+            <option value="residential">Residential</option>
+            <option value="commercial">Commercial</option>
+            <option value="agriculture">Agriculture</option>
+            <option value="other">Other</option>
+          </select>
+          <input name="location" placeholder="Location keyword" />
+          <input name="latitude" type="number" step="any" placeholder="Center latitude" />
+          <input name="longitude" type="number" step="any" placeholder="Center longitude" />
+          <input name="radiusKm" type="number" step="any" placeholder="Radius (km)" />
+          <select name="sortBy">
+            <option value="createdAt">Sort by newest</option>
+            <option value="price">Sort by price</option>
+            <option value="size">Sort by size</option>
+            <option value="score">Sort by verification score</option>
+          </select>
+          <select name="sortOrder">
+            <option value="desc">Descending</option>
+            <option value="asc">Ascending</option>
+          </select>
+          <input name="page" type="number" min="1" value="1" placeholder="Page" />
+          <input name="limit" type="number" min="1" max="50" value="20" placeholder="Limit" />
+          <label><input name="onlyVerified" type="checkbox" /> Only verified listings</label>
+          <button type="submit">Search Properties</button>
+          <button id="load-all" type="button">Show All</button>
+          <div class="action-inline">
+            <input id="saved-search-name" placeholder="Saved search name" />
+            <button id="save-search" type="button">Save Current Search</button>
+          </div>
+        </form>
+        <div id="search-meta"></div>
+        <h3>Saved Searches</h3>
+        <button id="check-alerts" type="button">Check Alerts</button>
+        <div id="saved-searches"></div>
+        <h3>Alerts</h3>
+        <div id="saved-search-alerts"></div>
+        <div id="buyer-results"></div>
+        <h3>Similar Properties</h3>
+        <div id="similar-results"></div>
+        <div id="buyer-interest-box" class="hidden">
+          <h3>Submit Interest</h3>
+          <p id="interest-target"></p>
+          <textarea id="interest-message" placeholder="Write a short message for admin"></textarea>
+          <div class="admin-actions">
+            <button id="interest-submit-btn" type="button">Submit Interest</button>
+            <button id="interest-cancel-btn" type="button">Cancel</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="admin-section" class="card hidden">
+        <div class="section-head">
+          <h2>Admin Manual Review</h2>
+          <span class="chip">Quality Control</span>
+        </div>
+        <form id="admin-filter-form" class="grid-form">
+          <select name="status">
+            <option value="needs_review">Needs Review</option>
+            <option value="verified">Verified</option>
+            <option value="rejected">Rejected</option>
+            <option value="pending">Pending</option>
+          </select>
+          <button type="submit">Load Listings</button>
+        </form>
+        <div id="admin-results"></div>
+        <h3>Buyer Inquiries</h3>
+        <div class="admin-actions">
+          <button id="load-admin-inquiries" type="button">Load New Inquiries</button>
+        </div>
+        <div id="admin-inquiries"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Compliance Snapshot</h2>
+          <span class="chip">Regulatory Ready</span>
+        </div>
+        <div id="compliance"></div>
+      </section>
+      </main>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
