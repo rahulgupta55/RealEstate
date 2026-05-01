@@ -1,0 +1,138 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Test Map - Listings</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+      body { margin:0; font-family: system-ui, Arial, sans-serif; }
+      #map { width: 100vw; height: 100vh; }
+    </style>
+  </head>
+  <body>
+    <div id="map">Loading map…</div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+      // Get color based on property type
+      const getPropertyColor = (propertyType) => {
+        const colorMap = {
+          residential: "#8b5cf6",    // Purple
+          commercial: "#f59e0b",     // Amber
+          agriculture: "#10b981",    // Emerald
+          land: "#3b82f6",           // Blue
+          other: "#6b7280",          // Gray
+        };
+        return colorMap[propertyType?.toLowerCase()] || "#6b7280";
+      };
+
+      // Get location radius based on property type and listing subtype text
+      const getLocationRadius = (listing) => {
+        const propertyType = String(listing?.property_type || 'other').toLowerCase();
+        const commercialSubtype = String(listing?.commercial_property_type || '').toLowerCase();
+        const searchableText = [
+          listing?.title,
+          listing?.description,
+          listing?.property_type_other,
+          listing?.address_line,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+
+        const radiusMap = {
+          residential: 125,
+          agriculture: 450,
+          commercial: commercialSubtype.includes('plot') || searchableText.includes('plot') || searchableText.includes('site') ? 200 : 150,
+          land: 400,
+          other: 300,
+        };
+
+        return radiusMap[propertyType] || 300;
+      };
+
+      (async () => {
+        // Wait for DOM to be fully ready
+        if (document.readyState !== 'loading') {
+          await new Promise(resolve => setTimeout(resolve, 100));
+        } else {
+          await new Promise(resolve => {
+            document.addEventListener('DOMContentLoaded', resolve);
+          });
+        }
+
+        try {
+          const r = await fetch('/listings-test.json');
+          const j = await r.json();
+          const listings = j.listings || [];
+          
+          // Initialize map with valid center and zoom
+          const map = L.map('map', { center: [20, 78], zoom: 5 });
+          // expose for runtime control
+          window.testMap = map;
+          window.testMarkers = [];
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+
+          const markers = [];
+          
+          listings.forEach(it => {
+            if (!it.latitude || !it.longitude) return;
+            
+            const centerLat = Number(it.latitude);
+            const centerLng = Number(it.longitude);
+            const propertyType = it.property_type || 'other';
+            const radiusMeters = getLocationRadius(it);
+            const color = getPropertyColor(propertyType);
+            
+            // Draw only colored circle showing search radius - NO MARKER INSIDE
+            const circle = L.circle([centerLat, centerLng], {
+              radius: radiusMeters,
+              color: color,
+              weight: 2,
+              opacity: 0.7,
+              fillColor: color,
+              fillOpacity: 0.08,
+            }).addTo(map);
+            
+            const sizeDisplay = it.size_unit && it.area_of_property ? `${it.area_of_property} ${it.size_unit}` : `${it.size_sqft||0} sqft`;
+            const priceDisplay = `₹${Number(it.price||0).toLocaleString()}`;
+            const typeDisplay = it.property_type || 'N/A';
+            const rangeText = `${radiusMeters}m radius`;
+
+            const cityText = it.city || '';
+            const addressLine = it.address_line || it.location_text || '';
+
+            const popup = `
+              <strong>${(it.title||'Listing')}</strong><br/>
+              <small>ID: ${it.id}</small><br/>
+              ${cityText ? `<div><strong>City:</strong> ${cityText}</div>` : ''}
+              ${addressLine ? `<div><strong>Address:</strong> ${addressLine}</div>` : ''}
+              <div><strong>Type:</strong> ${typeDisplay}</div>
+              <div><strong>Area:</strong> ${sizeDisplay}</div>
+              <div><strong>Price:</strong> ${priceDisplay}</div>
+              <div style="margin-top:6px;font-size:0.9em;color:#666">Search area: ${rangeText}</div>
+            `;
+
+            circle.bindPopup(popup);
+            markers.push(circle);
+            window.testMarkers.push({ id: it.id, marker: circle, lat: centerLat, lng: centerLng });
+          });
+
+          if (markers.length) {
+            const group = L.featureGroup(markers);
+            const bounds = group.getBounds();
+            if (bounds.isValid()) {
+              map.fitBounds(bounds.pad(0.2));
+            } else {
+              map.setView([20,78], 5);
+            }
+          } else {
+            map.setView([20,78], 5);
+          }
+        } catch (err) {
+          document.getElementById('map').textContent = 'Failed to load listings: ' + err.message;
+        }
+      })();
+    </script>
+  </body>
+</html>

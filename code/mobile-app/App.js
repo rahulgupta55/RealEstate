@@ -58,13 +58,11 @@ export default function App() {
   const [loginOtpState, setLoginOtpState] = useState({ pending: false, channel: "", destination: "", devOtp: "" });
 
   const [search, setSearch] = useState({
-    minPrice: "",
-    maxPrice: "",
+    priceRange: "",
+    sizeRange: "",
+    sizeUnit: "sqft",
     propertyType: "",
     location: "",
-    radiusKm: "",
-    latitude: "",
-    longitude: "",
     onlyVerified: false,
   });
   const [listings, setListings] = useState([]);
@@ -255,9 +253,59 @@ export default function App() {
   const loadBuyerListings = async (query = search) => {
     try {
       setLoading(true);
+      
+      // Helper function to convert price range to min/max values
+      const getPriceRange = (priceRange) => {
+        const ranges = {
+          "1-5": { min: 100000, max: 500000 },
+          "5-10": { min: 500000, max: 1000000 },
+          "10-20": { min: 1000000, max: 2000000 },
+          "20-30": { min: 2000000, max: 3000000 },
+          "30+": { min: 3000000, max: null },
+        };
+        return ranges[priceRange] || { min: null, max: null };
+      };
+
+      // Helper function to convert size range to min/max values in sq ft
+      const getSizeRange = (sizeRange) => {
+        const ranges = {
+          // Sq Ft ranges
+          "sqft-500-1000": { min: 500, max: 1000 },
+          "sqft-1000-2000": { min: 1000, max: 2000 },
+          "sqft-2000-5000": { min: 2000, max: 5000 },
+          "sqft-5000+": { min: 5000, max: null },
+          // Bigha ranges (1 bigha ≈ 10,000 sq ft as average)
+          "bigha-1-2": { min: 10000, max: 20000 },
+          "bigha-2-5": { min: 20000, max: 50000 },
+          "bigha-5-10": { min: 50000, max: 100000 },
+          "bigha-10+": { min: 100000, max: null },
+          // Acre ranges (1 acre = 43,560 sq ft)
+          "acre-0.5-1": { min: 21780, max: 43560 },
+          "acre-1-2": { min: 43560, max: 87120 },
+          "acre-2-5": { min: 87120, max: 217800 },
+          "acre-5+": { min: 217800, max: null },
+        };
+        return ranges[sizeRange] || { min: null, max: null };
+      };
+
+      const priceObj = getPriceRange(query.priceRange);
+      const sizeObj = getSizeRange(query.sizeRange);
+
       const params = new URLSearchParams();
+      
+      // Add price range
+      if (priceObj.min !== null) params.set("minPrice", String(priceObj.min));
+      if (priceObj.max !== null) params.set("maxPrice", String(priceObj.max));
+      
+      // Add size range
+      if (sizeObj.min !== null) params.set("minSize", String(sizeObj.min));
+      if (sizeObj.max !== null) params.set("maxSize", String(sizeObj.max));
+      
+      // Add other fields
       Object.entries(query).forEach(([key, value]) => {
-        if (value !== "" && value !== undefined && value !== null) {
+        if ((key === "priceRange" || key === "sizeRange" || key === "sizeUnit") && value) {
+          // Skip range fields, already handled
+        } else if (value !== "" && value !== undefined && value !== null) {
           params.set(key, String(value));
         }
       });
@@ -609,9 +657,94 @@ export default function App() {
     <ScrollView>
       <View style={styles.card}>
         <Text style={styles.title}>Buyer Dashboard</Text>
-        <TextInput style={styles.input} placeholder="Min Price" value={search.minPrice} onChangeText={(minPrice) => setSearch((prev) => ({ ...prev, minPrice }))} keyboardType="numeric" />
-        <TextInput style={styles.input} placeholder="Max Price" value={search.maxPrice} onChangeText={(maxPrice) => setSearch((prev) => ({ ...prev, maxPrice }))} keyboardType="numeric" />
-        <Text style={styles.label}>Section</Text>
+        
+        <Text style={styles.label}>Price Range</Text>
+        <View style={styles.modeRow}>
+          {[
+            { label: "All", value: "" },
+            { label: "₹1-5L", value: "1-5" },
+            { label: "₹5-10L", value: "5-10" },
+            { label: "₹10-20L", value: "10-20" },
+            { label: "₹20-30L", value: "20-30" },
+            { label: "₹30+L", value: "30+" },
+          ].map((range) => (
+            <TouchableOpacity
+              key={range.value}
+              style={[styles.modeBtn, search.priceRange === range.value && styles.modeBtnActive]}
+              onPress={() => setSearch((prev) => ({ ...prev, priceRange: range.value }))}
+            >
+              <Text style={[styles.modeText, search.priceRange === range.value && styles.modeTextActive]}>{range.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Text style={styles.label}>Size Unit</Text>
+        <View style={styles.modeRow}>
+          {[
+            { label: "Sq Ft", value: "sqft" },
+            { label: "Bigha", value: "bigha" },
+            { label: "Acre", value: "acre" },
+          ].map((unit) => (
+            <TouchableOpacity
+              key={unit.value}
+              style={[styles.modeBtn, search.sizeUnit === unit.value && styles.modeBtnActive]}
+              onPress={() => setSearch((prev) => ({ ...prev, sizeUnit: unit.value }))}
+            >
+              <Text style={[styles.modeText, search.sizeUnit === unit.value && styles.modeTextActive]}>{unit.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Text style={styles.label}>Size Range</Text>
+        <View style={styles.modeRow}>
+          {search.sizeUnit === "sqft" && [
+            { label: "All", value: "" },
+            { label: "500-1K", value: "sqft-500-1000" },
+            { label: "1K-2K", value: "sqft-1000-2000" },
+            { label: "2K-5K", value: "sqft-2000-5000" },
+            { label: "5K+", value: "sqft-5000+" },
+          ].map((range) => (
+            <TouchableOpacity
+              key={range.value}
+              style={[styles.modeBtn, search.sizeRange === range.value && styles.modeBtnActive]}
+              onPress={() => setSearch((prev) => ({ ...prev, sizeRange: range.value }))}
+            >
+              <Text style={[styles.modeText, search.sizeRange === range.value && styles.modeTextActive]}>{range.label}</Text>
+            </TouchableOpacity>
+          ))}
+          {search.sizeUnit === "bigha" && [
+            { label: "All", value: "" },
+            { label: "1-2", value: "bigha-1-2" },
+            { label: "2-5", value: "bigha-2-5" },
+            { label: "5-10", value: "bigha-5-10" },
+            { label: "10+", value: "bigha-10+" },
+          ].map((range) => (
+            <TouchableOpacity
+              key={range.value}
+              style={[styles.modeBtn, search.sizeRange === range.value && styles.modeBtnActive]}
+              onPress={() => setSearch((prev) => ({ ...prev, sizeRange: range.value }))}
+            >
+              <Text style={[styles.modeText, search.sizeRange === range.value && styles.modeTextActive]}>{range.label}</Text>
+            </TouchableOpacity>
+          ))}
+          {search.sizeUnit === "acre" && [
+            { label: "All", value: "" },
+            { label: "0.5-1", value: "acre-0.5-1" },
+            { label: "1-2", value: "acre-1-2" },
+            { label: "2-5", value: "acre-2-5" },
+            { label: "5+", value: "acre-5+" },
+          ].map((range) => (
+            <TouchableOpacity
+              key={range.value}
+              style={[styles.modeBtn, search.sizeRange === range.value && styles.modeBtnActive]}
+              onPress={() => setSearch((prev) => ({ ...prev, sizeRange: range.value }))}
+            >
+              <Text style={[styles.modeText, search.sizeRange === range.value && styles.modeTextActive]}>{range.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Text style={styles.label}>Asset Type</Text>
         <View style={styles.modeRow}>
           {propertySectionButtons.map((section) => (
             <TouchableOpacity
@@ -624,9 +757,6 @@ export default function App() {
           ))}
         </View>
         <TextInput style={styles.input} placeholder="Location" value={search.location} onChangeText={(location) => setSearch((prev) => ({ ...prev, location }))} />
-        <TextInput style={styles.input} placeholder="Latitude" value={search.latitude} onChangeText={(latitude) => setSearch((prev) => ({ ...prev, latitude }))} keyboardType="numeric" />
-        <TextInput style={styles.input} placeholder="Longitude" value={search.longitude} onChangeText={(longitude) => setSearch((prev) => ({ ...prev, longitude }))} keyboardType="numeric" />
-        <TextInput style={styles.input} placeholder="Radius (km)" value={search.radiusKm} onChangeText={(radiusKm) => setSearch((prev) => ({ ...prev, radiusKm }))} keyboardType="numeric" />
 
         <View style={styles.buttonRow}>
           <TouchableOpacity style={styles.primaryBtnSmall} onPress={() => loadBuyerListings()}>

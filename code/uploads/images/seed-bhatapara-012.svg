@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <rect width="1200" height="800" fill="#0b1220" />
+  <rect x="40" y="40" width="1120" height="720" rx="28" fill="#0f172a" stroke="#334155" stroke-width="2" />
+  <circle cx="980" cy="580" r="160" fill="#22c55e" fill-opacity="0.18" />
+  <text x="80" y="140" fill="#e2e8f0" font-family="Inter, system-ui, Arial" font-size="56" font-weight="700">Bhatapara, Chhattisgarh</text>
+  <text x="80" y="215" fill="#94a3b8" font-family="Inter, system-ui, Arial" font-size="30">Sample Listing Image</text>
+  <text x="80" y="340" fill="#e2e8f0" font-family="Inter, system-ui, Arial" font-size="44" font-weight="700">Agriculture Land</text>
+  <text x="80" y="400" fill="#94a3b8" font-family="Inter, system-ui, Arial" font-size="28">REG-SEED-012</text>
+  <g transform="translate(80, 470)">
+    <rect width="520" height="56" rx="14" fill="#1f2937" stroke="#334155" />
+    <text x="18" y="38" fill="#bbf7d0" font-family="Inter, system-ui, Arial" font-size="24">Orchard Potential</text>
+  </g>
+</svg>

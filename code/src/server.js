@@ -90,8 +90,8 @@ app.use(
             scriptSrc: ["'self'"],
             styleSrc: ["'self'", "https://fonts.googleapis.com", "'unsafe-inline'"],
             fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
-            imgSrc: ["'self'", "data:", "blob:"],
-            connectSrc: ["'self'"],
+            imgSrc: ["'self'", "data:", "blob:", "https://maps.gstatic.com", "https://maps.googleapis.com"],
+            connectSrc: ["'self'", "https://maps.googleapis.com", "https://maps.gstatic.com"],
             objectSrc: ["'none'"],
             frameAncestors: ["'none'"],
             baseUri: ["'self'"],
@@ -155,6 +155,12 @@ app.use(
   })
 );
 app.use(express.static(path.join(__dirname, "..", "public")));
+
+app.get("/api/config", (_req, res) => {
+  return res.json({
+    googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || "",
+  });
+});
 
 const storage = multer.diskStorage({
   destination: (_req, file, cb) => {
@@ -291,6 +297,7 @@ const buildBuyerListingResponse = async (listing) => {
     ownerName: listing.owner_name,
     propertyType: listing.property_type,
     propertyTypeOther: listing.property_type_other,
+    commercialPropertyType: listing.commercial_property_type,
     description: listing.description,
     city: listing.city,
     district: listing.district,
@@ -430,8 +437,33 @@ const listingMatchesQuery = (listing, rawQuery) => {
   const price = Number(listing.price || 0);
   const size = Number(listing.size_sqft || listing.sizeSqFt || 0);
   const locationText = String(listing.location_text || listing.locationText || "").toLowerCase();
+  const cityText = String(listing.city || listing.location_city || "").toLowerCase();
+  const districtText = String(listing.district || "").toLowerCase();
+  const stateText = String(listing.state || "").toLowerCase();
+  const addressText = String(listing.address_line || listing.addressLine || "").toLowerCase();
+  const pincodeText = String(listing.pincode || "").toLowerCase();
+  const titleText = String(listing.title || "").toLowerCase();
+  const descriptionText = String(listing.description || "").toLowerCase();
+  const propertyTypeOtherText = String(listing.property_type_other || listing.propertyTypeOther || "").toLowerCase();
+  const commercialPropertyTypeText = String(listing.commercial_property_type || listing.commercialPropertyType || "").toLowerCase();
   const verificationStatus = String(listing.verification_status || listing.verificationStatus || "").toLowerCase();
   const propertyType = String(listing.property_type || listing.propertyType || "residential").toLowerCase();
+
+  const searchableText = [
+    titleText,
+    locationText,
+    cityText,
+    districtText,
+    stateText,
+    pincodeText,
+    addressText,
+    descriptionText,
+    propertyType,
+    propertyTypeOtherText,
+    commercialPropertyTypeText,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   if (minPrice !== null && price < minPrice) {
     return false;
@@ -445,7 +477,7 @@ const listingMatchesQuery = (listing, rawQuery) => {
   if (maxSize !== null && size > maxSize) {
     return false;
   }
-  if (query.location && !locationText.includes(String(query.location).toLowerCase())) {
+  if (query.location && !searchableText.includes(String(query.location).toLowerCase())) {
     return false;
   }
   if (query.propertyType && PROPERTY_TYPES.includes(String(query.propertyType).toLowerCase())) {
@@ -736,6 +768,7 @@ app.post(
         ownerName,
         propertyType,
         customPropertyType,
+        commercialPropertyType,
         description,
         locationText,
         locationLink,
@@ -785,6 +818,10 @@ app.post(
         return res.status(400).json({ error: "Custom property type is required when selecting other" });
       }
 
+      if (normalizedPropertyType === "commercial" && !toSafeText(commercialPropertyType, 80)) {
+        return res.status(400).json({ error: "Commercial property type is required when selecting commercial" });
+      }
+
       if (!["sqft", "acre"].includes(normalizedAreaUnit)) {
         return res.status(400).json({ error: "areaUnit must be one of: sqft, acre" });
       }
@@ -818,6 +855,7 @@ app.post(
 
       const safeOwnerName = toSafeText(ownerName, 120);
       const safeCustomPropertyType = normalizedPropertyType === "other" ? toSafeText(customPropertyType, 80) : "";
+      const safeCommercialPropertyType = normalizedPropertyType === "commercial" ? toSafeText(commercialPropertyType, 80) : "";
       const safeLocationText = toSafeText(locationText, 200);
       const safeLocationLink = toSafeText(locationLink, 500);
       const safeAddressLine = toSafeText(addressLine, 240);
@@ -827,7 +865,7 @@ app.post(
       const safePincode = toSafeText(pincode, 20);
       const safeRegistrationNumber = toSafeText(registrationNumber, 120);
       const safePropertyTaxId = toSafeText(req.body.propertyTaxId || "TAX-NA-000", 120);
-      const safeTitle = toSafeText(`${safeOwnerName} - ${safeCustomPropertyType || normalizedPropertyType} - ${safeCity}`, 150);
+      const safeTitle = toSafeText(`${safeOwnerName} - ${safeCommercialPropertyType || safeCustomPropertyType || normalizedPropertyType} - ${safeCity}`, 150);
 
       if (!/^\d{6}$/.test(safePincode)) {
         return res.status(400).json({ error: "Pincode must be a 6-digit number" });
@@ -851,17 +889,18 @@ app.post(
 
       const insert = await run(
         `INSERT INTO listings (
-          seller_id, title, owner_name, property_type, property_type_other, description, location_text, location_link, city, district, state, pincode,
+          seller_id, title, owner_name, property_type, property_type_other, commercial_property_type, description, location_text, location_link, city, district, state, pincode,
           latitude, longitude, address_line, area_of_property, size_unit, size_sqft,
           asking_price_value, asking_price_unit, price, registration_number, property_tax_id, stamp_duty_paid,
           expected_annual_appreciation
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)` ,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)` ,
         [
           req.user.id,
           safeTitle,
           safeOwnerName,
           normalizedPropertyType,
           safeCustomPropertyType || null,
+          safeCommercialPropertyType || null,
           description || "",
           safeLocationText,
           safeLocationLink || null,
@@ -991,8 +1030,22 @@ app.get("/api/listings", authRequired, async (req, res) => {
     }
 
     if (location) {
-      where.push("LOWER(location_text) LIKE ?");
-      params.push(`%${String(location).toLowerCase()}%`);
+      const locationTerm = String(location).toLowerCase();
+      where.push(
+        "(LOWER(COALESCE(l.title, '')) LIKE ? OR LOWER(COALESCE(l.location_text, '')) LIKE ? OR LOWER(COALESCE(l.city, '')) LIKE ? OR LOWER(COALESCE(l.district, '')) LIKE ? OR LOWER(COALESCE(l.state, '')) LIKE ? OR LOWER(COALESCE(l.pincode, '')) LIKE ? OR LOWER(COALESCE(l.address_line, '')) LIKE ? OR LOWER(COALESCE(l.description, '')) LIKE ? OR LOWER(COALESCE(l.property_type_other, '')) LIKE ? OR LOWER(COALESCE(l.commercial_property_type, '')) LIKE ?)"
+      );
+      params.push(
+        `%${locationTerm}%`,
+        `%${locationTerm}%`,
+        `%${locationTerm}%`,
+        `%${locationTerm}%`,
+        `%${locationTerm}%`,
+        `%${locationTerm}%`,
+        `%${locationTerm}%`,
+        `%${locationTerm}%`,
+        `%${locationTerm}%`,
+        `%${locationTerm}%`
+      );
     }
 
     if (propertyType && PROPERTY_TYPES.includes(String(propertyType).toLowerCase())) {
@@ -1137,7 +1190,7 @@ app.get("/api/listings/mine", authRequired, requireRole(["seller"]), async (req,
   try {
     const listings = await all(
       `SELECT
-        l.id, l.title, l.owner_name, l.property_type, l.property_type_other, l.location_link, l.price, l.asking_price_value, l.asking_price_unit,
+        l.id, l.title, l.owner_name, l.property_type, l.property_type_other, l.commercial_property_type, l.location_link, l.price, l.asking_price_value, l.asking_price_unit,
          l.area_of_property, l.size_sqft, l.size_unit, l.city, l.district, l.state, l.verification_status, l.verification_score,
          l.created_at, l.reviewed_by, l.reviewed_at, l.review_notes,
          reviewer.full_name AS reviewer_name

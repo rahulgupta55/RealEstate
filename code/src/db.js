@@ -99,6 +99,7 @@ const initDb = async () => {
       owner_name TEXT,
       property_type TEXT NOT NULL DEFAULT 'residential',
       property_type_other TEXT,
+      commercial_property_type TEXT,
       description TEXT,
       location_text TEXT NOT NULL,
       location_link TEXT,
@@ -262,6 +263,7 @@ const initDb = async () => {
   await ensureColumn("listings", "asking_price_value", "REAL");
   await ensureColumn("listings", "asking_price_unit", "TEXT");
   await ensureColumn("listings", "property_type_other", "TEXT");
+  await ensureColumn("listings", "commercial_property_type", "TEXT");
   await ensureColumn("listings", "location_link", "TEXT");
   await ensureColumn("saved_searches", "alerts_enabled", "INTEGER");
   await ensureColumn("saved_searches", "last_checked_at", "TEXT");
@@ -269,6 +271,25 @@ const initDb = async () => {
   await ensureColumn("buyer_inquiries", "updated_at", "TEXT");
 
   await run("UPDATE listings SET property_type = 'residential' WHERE property_type IS NULL OR TRIM(property_type) = ''");
+  await run(`
+    UPDATE listings
+    SET commercial_property_type = CASE
+      WHEN commercial_property_type IS NOT NULL AND TRIM(commercial_property_type) != '' THEN commercial_property_type
+      WHEN property_type = 'commercial' AND (
+        LOWER(COALESCE(title, '')) LIKE '%plot%'
+        OR LOWER(COALESCE(description, '')) LIKE '%plot%'
+        OR LOWER(COALESCE(address_line, '')) LIKE '%plot%'
+        OR LOWER(COALESCE(location_text, '')) LIKE '%plot%'
+        OR LOWER(COALESCE(title, '')) LIKE '%site%'
+        OR LOWER(COALESCE(description, '')) LIKE '%site%'
+        OR LOWER(COALESCE(address_line, '')) LIKE '%site%'
+        OR LOWER(COALESCE(location_text, '')) LIKE '%site%'
+      ) THEN 'commercial plot'
+      WHEN property_type = 'commercial' THEN 'commercial building'
+      ELSE commercial_property_type
+    END
+    WHERE property_type = 'commercial'
+  `);
   await run("UPDATE saved_searches SET alerts_enabled = 1 WHERE alerts_enabled IS NULL");
   await run("UPDATE saved_searches SET last_checked_at = COALESCE(last_checked_at, created_at, CURRENT_TIMESTAMP)");
 };
